@@ -174,7 +174,7 @@ resource "google_compute_backend_bucket" "stream_vod_chunks" {
 # --- URL Map ---
 
 resource "google_compute_url_map" "default" {
-  name            = "${local.project_shortname}-url-map"
+  name            = "${local.project_shortname}-global-alb"
   default_service = google_compute_backend_bucket.web.id
 
   # Host Rule for 'www'
@@ -263,7 +263,7 @@ resource "google_compute_url_map" "default" {
 # --- Target HTTPS Proxy ---
 
 resource "google_compute_target_https_proxy" "default" {
-  name             = "${local.project_shortname}-https-proxy"
+  name             = "${local.project_shortname}-https-proxy-v2"
   url_map          = google_compute_url_map.default.id
   ssl_certificates = [data.terraform_remote_state.ips_and_dns.outputs.ssl_certificate_self_link]
 }
@@ -271,8 +271,9 @@ resource "google_compute_target_https_proxy" "default" {
 # --- Global Forwarding Rule ---
 
 resource "google_compute_global_forwarding_rule" "default" {
-  name       = "${local.project_shortname}-forwarding-rule"
-  target     = google_compute_target_https_proxy.default.id
-  port_range = "443"
-  ip_address = data.terraform_remote_state.ips_and_dns.outputs.gclb_ip_address
+  name                  = "${local.project_shortname}-forwarding-rule-v2"
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  target                = google_compute_target_https_proxy.default.id
+  port_range            = "443"
+  ip_address            = data.terraform_remote_state.ips_and_dns.outputs.gclb_ip_address
 }
